@@ -1,3 +1,40 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "farm-landscape",
+      "description": "A beautiful lush green farm landscape under a blue sky.",
+      "imageUrl": "https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8ZmFybSUyMGxhbmRzY2FwZXxlbnwwfHx8fDE3NjQxNTA4MjZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "farm landscape"
+    },
+    {
+      "id": "vegetable-patch",
+      "description": "A close-up of a vibrant vegetable patch with various greens.",
+      "imageUrl": "https://images.unsplash.com/photo-1669062265357-6af399100a46?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHx2ZWdldGFibGUlMjBwYXRjaHxlbnwwfHx8fDE3NjQxNzU3Njl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "vegetable patch"
+    },
+    {
+      "id": "inspecting-leaf",
+      "description": "A person carefully inspecting a leaf for pests or diseases.",
+      "imageUrl": "https://images.unsplash.com/photo-1748970412702-6b2c55ff5d02?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxpbnNwZWN0aW5nJTIwbGVhZnxlbnwwfHx8fDE3NjQxNzU3Njl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "inspecting leaf"
+    },
+    {
+      "id": "wheat-field",
+      "description": "A golden wheat field during sunset.",
+      "imageUrl": "https://images.unsplash.com/photo-1646684662890-a5076aef9010?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8d2hlYXQlMjBmaWVsZHxlbnwwfHx8fDE3NjQxMjE2Njh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wheat field"
+    },
+    {
+      "id": "farmer-technology",
+      "description": "A farmer using a tablet in a field, representing modern agricultural technology.",
+      "imageUrl": "https://images.unsplash.com/photo-1744230673231-865d54a0aba4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmYXJtZXIlMjB0ZWNobm9sb2d5fGVufDB8fHx8MTc2NDE3NTc2OXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "farmer technology"
+    },
+    {
+      "id": "planning-board",
+      "description": "A planning board with notes and schedules for farm tasks.",
+      "imageUrl": "https://images.unsplash.com/photo-1676276374782-39159bc5e7b4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwbGFubmluZyUyMGJvYXJkfGVufDB8fHx8MTc2NDE3NDkwN3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "planning board"
+    }
+  ]
 }
