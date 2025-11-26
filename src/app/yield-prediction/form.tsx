@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState, useFormStatus } from 'react';
 import { handleYieldPrediction } from '@/app/actions';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -28,7 +28,7 @@ function SubmitButton() {
 }
 
 export function YieldPredictionForm() {
-  const [state, formAction] = useFormState(handleYieldPrediction, initialState);
+  const [state, formAction] = useActionState(handleYieldPrediction, initialState);
   const { toast } = useToast();
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState, useFormStatus } from 'react';
 import { handleAiAssistant } from '@/app/actions';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -27,7 +27,7 @@ function SubmitButton() {
 }
 
 export function AiAssistantForm() {
-  const [state, formAction] = useFormState(handleAiAssistant, initialState);
+  const [state, formAction] = useActionState(handleAiAssistant, initialState);
   const { toast } = useToast();
 
   useEffect(() => {
