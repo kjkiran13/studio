@@ -1,5 +1,26 @@
 {
   "entities": {
+    "Task": {
+      "title": "Task",
+      "type": "object",
+      "description": "Represents a single task item for a user.",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The content of the task."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the task is completed or not."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp when the task was created."
+        }
+      },
+      "required": ["text", "completed", "createdAt"]
+    },
     "UserProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
@@ -110,42 +131,6 @@
         "plantingDate",
         "expectedHarvestDate",
         "farmId"
-      ]
-    },
-    "Task": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Task",
-      "type": "object",
-      "description": "Represents a farming task, such as planting, watering, or harvesting.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Task entity."
-        },
-        "description": {
-          "type": "string",
-          "description": "Description of the task."
-        },
-        "dueDate": {
-          "type": "string",
-          "description": "Date the task is due.",
-          "format": "date-time"
-        },
-        "completed": {
-          "type": "boolean",
-          "description": "Indicates whether the task has been completed."
-        },
-        "cropId": {
-          "type": "string",
-          "description": "Reference to Crop. (Relationship: Crop 1:N Task)"
-        }
-      },
-      "required": [
-        "id",
-        "description",
-        "dueDate",
-        "completed",
-        "cropId"
       ]
     },
     "WeatherData": {
@@ -322,85 +307,17 @@
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile data. Path-based ownership ensures only the user can access their profile.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/farms/{farmId}",
-        "definition": {
-          "entityName": "Farm",
-          "schema": {
-            "$ref": "#/backend/entities/Farm"
-          },
-          "description": "Stores farm data for a specific user. Path-based ownership ensures only the user can access their farms.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "farmId",
-              "description": "The unique identifier for the farm."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/farms/{farmId}/crops/{cropId}",
-        "definition": {
-          "entityName": "Crop",
-          "schema": {
-            "$ref": "#/backend/entities/Crop"
-          },
-          "description": "Stores crop data for a specific farm. Includes denormalized 'farmId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "farmId",
-              "description": "The unique identifier for the farm."
-            },
-            {
-              "name": "cropId",
-              "description": "The unique identifier for the crop."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/farms/{farmId}/crops/{cropId}/tasks/{taskId}",
+        "path": "/users/{userId}/tasks/{taskId}",
         "definition": {
           "entityName": "Task",
           "schema": {
             "$ref": "#/backend/entities/Task"
           },
-          "description": "Stores task data for a specific crop. Includes denormalized 'farmId' and 'cropId' for authorization independence.",
+          "description": "Stores user tasks. Path-based ownership ensures only the user can access their tasks.",
           "params": [
             {
               "name": "userId",
               "description": "The unique identifier for the user."
-            },
-            {
-              "name": "farmId",
-              "description": "The unique identifier for the farm."
-            },
-            {
-              "name": "cropId",
-              "description": "The unique identifier for the crop."
             },
             {
               "name": "taskId",
@@ -408,112 +325,7 @@
             }
           ]
         }
-      },
-      {
-        "path": "/users/{userId}/farms/{farmId}/weatherData/{weatherDataId}",
-        "definition": {
-          "entityName": "WeatherData",
-          "schema": {
-            "$ref": "#/backend/entities/WeatherData"
-          },
-          "description": "Stores weather data for a specific farm. Includes denormalized 'farmId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "farmId",
-              "description": "The unique identifier for the farm."
-            },
-            {
-              "name": "weatherDataId",
-              "description": "The unique identifier for the weather data."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/farms/{farmId}/crops/{cropId}/pestDiseaseDetections/{pestDiseaseDetectionId}",
-        "definition": {
-          "entityName": "PestDiseaseDetection",
-          "schema": {
-            "$ref": "#/backend/entities/PestDiseaseDetection"
-          },
-          "description": "Stores pest and disease detection data for a specific crop. Includes denormalized 'farmId' and 'cropId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "farmId",
-              "description": "The unique identifier for the farm."
-            },
-            {
-              "name": "cropId",
-              "description": "The unique identifier for the crop."
-            },
-            {
-              "name": "pestDiseaseDetectionId",
-              "description": "The unique identifier for the pest/disease detection."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/farms/{farmId}/crops/{cropId}/yieldPredictions/{yieldPredictionId}",
-        "definition": {
-          "entityName": "YieldPrediction",
-          "schema": {
-            "$ref": "#/backend/entities/YieldPrediction"
-          },
-          "description": "Stores yield prediction data for a specific crop. Includes denormalized 'farmId' and 'cropId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "farmId",
-              "description": "The unique identifier for the farm."
-            },
-            {
-              "name": "cropId",
-              "description": "The unique identifier for the crop."
-            },
-            {
-              "name": "yieldPredictionId",
-              "description": "The unique identifier for the yield prediction."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/farms/{farmId}/cropRecommendations/{cropRecommendationId}",
-        "definition": {
-          "entityName": "CropRecommendation",
-          "schema": {
-            "$ref": "#/backend/entities/CropRecommendation"
-          },
-          "description": "Stores crop recommendation data for a specific farm. Includes denormalized 'farmId' for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "farmId",
-              "description": "The unique identifier for the farm."
-            },
-            {
-              "name": "cropRecommendationId",
-              "description": "The unique identifier for the crop recommendation."
-            }
-          ]
-        }
       }
-    ],
-    "reasoning": "The Firestore data structure is designed to support the AgriAssist application's core features, focusing on scalability, security, and ease of querying. The structure emphasizes authorization independence to avoid complex and potentially insecure rules.\n\n**Authorization Independence (Denormalization):**\n\n*   User profiles and associated data (farms, crops, tasks, etc.) are structured under the `/users/{userId}` path. This ensures that all data is directly associated with the user's ID, simplifying security rules. The `farmId` is denormalized into other collections (`Crop`, `WeatherData`, `CropRecommendation`) for easy access and querying without requiring complex `get()` calls in security rules.\n*   For collaborative features, a membership map (`members`) could be considered for shared access to Farm data, although the current design assumes primarily individual user ownership. If collaborative features are expanded, this would need to be implemented and denormalized.\n\n**Structural Segregation:**\n\n*   Each entity type (UserProfile, Farm, Crop, etc.) resides in its own collection, enabling homogeneous security postures for each data type. This segregation simplifies security rules and ensures that different types of data are handled appropriately.\n*   The structure uses nested collections to represent one-to-many relationships. For example, `/users/{userId}/farms/{farmId}/crops/{cropId}` represents the relationship between users, farms, and crops. This makes querying and managing related data efficient.\n\n**Access Modeling:**\n\n*   Private user data is stored under `/users/{userId}`, providing path-based ownership. This is the most secure way to manage private data.\n*   Farm data is associated with the user via the `/users/{userId}/farms/{farmId}` path, ensuring that only the user can access their own farm data.\n*   WeatherData, PestDiseaseDetection, YieldPrediction, and CropRecommendation are all associated with a specific farm through the `farmId` field and stored in collections such as `/users/{userId}/farms/{farmId}/weatherData/{weatherDataId}`, `/users/{userId}/farms/{farmId}/crops/{cropId}/pestDiseaseDetections/{pestDiseaseDetectionId}`, `/users/{userId}/farms/{farmId}/crops/{cropId}/yieldPredictions/{yieldPredictionId}`, and `/users/{userId}/farms/{farmId}/cropRecommendations/{cropRecommendationId}`.\n\n**QAPs (Rules are not Filters):**\n\n*   The design supports secure `list` operations by avoiding reliance on `get()` calls in security rules. Since all data is associated with a user's ID or farm ID, rules can be written to allow listing only data that the user has access to.\n*   The use of path-based ownership ensures that a user can only list farms, crops, or tasks that belong to them.\n\n**Invariants:**\n\n*   Ownership is enforced through the path structure. Timestamps (e.g., `plantingDate`, `detectionDate`, `recommendationDate`) and denormalized data (e.g., `farmId` in `Crop`) can be validated in security rules to maintain data integrity.\n\nThis structure prioritizes simplicity and security, making it easier to implement robust security rules and maintain the integrity of the AgriAssist application's data."
+    ]
   }
 }

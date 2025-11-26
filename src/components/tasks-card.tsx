@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -8,43 +8,59 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Plus, Trash2 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type Task = {
-  id: number;
+  id: string;
   text: string;
   completed: boolean;
+  createdAt: any;
 };
 
-const initialTasks: Task[] = [
-  { id: 1, text: 'Plant corn seeds in Field A', completed: false },
-  { id: 2, text: 'Check irrigation system for leaks', completed: true },
-  { id: 3, text: 'Scout for pests in tomato greenhouse', completed: false },
-];
-
 export function TasksCard() {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const [newTask, setNewTask] = useState('');
 
+  const tasksCollection = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return collection(firestore, `users/${user.uid}/tasks`);
+  }, [firestore, user]);
+
+  const { data: tasks, isLoading: areTasksLoading } = useCollection<Omit<Task, 'id'>>(tasksCollection);
+
+  const sortedTasks = useMemo(() => {
+    if (!tasks) return [];
+    // Sort tasks by creation date, newest first
+    return tasks.sort((a, b) => b.createdAt?.seconds - a.createdAt?.seconds);
+  }, [tasks]);
+
   const handleAddTask = () => {
-    if (newTask.trim()) {
-      setTasks([
-        ...tasks,
-        { id: Date.now(), text: newTask.trim(), completed: false },
-      ]);
+    if (newTask.trim() && tasksCollection) {
+      addDocumentNonBlocking(tasksCollection, {
+        text: newTask.trim(),
+        completed: false,
+        createdAt: new Date(),
+      });
       setNewTask('');
     }
   };
 
-  const handleToggleTask = (id: number) => {
-    setTasks(
-      tasks.map((task) =>
-        task.id === id ? { ...task, completed: !task.completed } : task
-      )
-    );
+  const handleToggleTask = (id: string, completed: boolean) => {
+    if (user && firestore) {
+      const taskRef = doc(firestore, `users/${user.uid}/tasks/${id}`);
+      updateDocumentNonBlocking(taskRef, { completed: !completed });
+    }
   };
 
-  const handleDeleteTask = (id: number) => {
-    setTasks(tasks.filter((task) => task.id !== id));
+  const handleDeleteTask = (id: string) => {
+    if (user && firestore) {
+      const taskRef = doc(firestore, `users/${user.uid}/tasks/${id}`);
+      deleteDocumentNonBlocking(taskRef);
+    }
   };
   
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -52,6 +68,17 @@ export function TasksCard() {
       handleAddTask();
     }
   };
+  
+  const renderLoadingState = () => (
+    <div className="space-y-3 pr-4">
+      {[...Array(3)].map((_, i) => (
+         <div key={i} className="flex items-center gap-3">
+            <Skeleton className="h-4 w-4" />
+            <Skeleton className="h-4 flex-1" />
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <Card>
@@ -65,21 +92,26 @@ export function TasksCard() {
             onChange={(e) => setNewTask(e.target.value)}
             onKeyDown={handleInputKeyDown}
             placeholder="Add a new task..."
+            disabled={!user}
           />
-          <Button onClick={handleAddTask} aria-label="Add task">
+          <Button onClick={handleAddTask} aria-label="Add task" disabled={!user}>
             <Plus />
           </Button>
         </div>
         <Separator className="mb-4" />
         <ScrollArea className="h-64">
           <div className="space-y-3 pr-4">
-            {tasks.length > 0 ? (
-              tasks.map((task) => (
+            {isUserLoading || areTasksLoading ? (
+              renderLoadingState()
+            ) : !user ? (
+               <p className="text-center text-muted-foreground py-8">Please sign in to manage tasks.</p>
+            ) : sortedTasks.length > 0 ? (
+              sortedTasks.map((task) => (
                 <div key={task.id} className="flex items-center gap-3 group">
                   <Checkbox
                     id={`task-${task.id}`}
                     checked={task.completed}
-                    onCheckedChange={() => handleToggleTask(task.id)}
+                    onCheckedChange={() => handleToggleTask(task.id, task.completed)}
                     aria-label={`Mark task ${task.text} as ${task.completed ? 'incomplete' : 'complete'}`}
                   />
                   <label

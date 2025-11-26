@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import DashboardLayout from '@/components/dashboard-layout';
+import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
   title: 'AgriAssist',
@@ -24,7 +25,9 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <DashboardLayout>{children}</DashboardLayout>
+        <FirebaseClientProvider>
+          <DashboardLayout>{children}</DashboardLayout>
+        </FirebaseClientProvider>
         <Toaster />
       </body>
     </html>
