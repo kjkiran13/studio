@@ -1,0 +1,338 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model. All data
+ * is considered private and is accessible only by the user who created it.
+ * Authentication is required for any data access.
+ *
+ * Data Structure: The data is organized hierarchically, with all user-specific
+ * information nested under the `/users/{userId}` path. This path-based ownership
+ * is the primary mechanism for securing data, making rules simple and efficient.
+ *
+ * Key Security Decisions:
+ * - Default Deny: All access is denied by default. Rules only grant permissions explicitly.
+ * - User-Scoped Data: Users can only read or write data within their own
+ *   document tree (i.e., `/users/{their-own-userId}/...`).
+ * - No Public Data: There are no globally readable collections.
+ * - No User Listing: It is not possible to list all users in the database.
+ *
+ * Denormalization for Authorization: The data structure is designed to avoid
+ * costly and slow `get()` calls within security rules. By nesting all of a user's
+ * resources (farms, crops, tasks, etc.) under their unique user ID path, we can
+ * authorize access based on the path itself without needing to read other documents.
+ * For example, a rule for `/users/{userId}/farms/{farmId}` simply needs to check
+ * that the requesting user's ID matches the `{userId}` in the path.
+ *
+ * Structural Segregation: Each data entity (UserProfile, Farm, Crop, etc.)
+ * is stored in its own dedicated collection. This allows for clear, specific
+ * rules for each data type and improves query performance.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ----------------------------------------------------------------------
+    // Helper Functions
+    // ----------------------------------------------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the primary function for enforcing data ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks for ownership on an existing document. Used for update and delete
+     * operations to prevent acting on non-existent data.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * Validates that a new UserProfile document has an 'id' field that
+     * matches the user's authentication UID.
+     */
+    function isCreatingConsistentUserProfile(userId) {
+      return isOwner(userId) && request.resource.data.id == userId;
+    }
+
+    /**
+     * Validates that the 'id' field of a UserProfile is not being changed
+     * during an update.
+     */
+    function userProfileIsConsistentOnUpdate() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * Validates that a new Farm document has an 'id' field that matches
+     * the document's ID in the path.
+     */
+    function isCreatingConsistentFarm(farmId) {
+      return request.resource.data.id == farmId;
+    }
+
+    /**
+     * Validates that the 'id' field of a Farm is not being changed
+     * during an update.
+     */
+    function farmIsConsistentOnUpdate() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * Validates that a new Crop document has 'id' and 'farmId' fields that
+     * match the corresponding IDs in the path.
+     */
+    function isCreatingConsistentCrop(farmId, cropId) {
+      return request.resource.data.id == cropId && request.resource.data.farmId == farmId;
+    }
+
+    /**
+     * Validates that the 'id' and 'farmId' fields of a Crop are not being
+     * changed during an update.
+     */
+    function cropIsConsistentOnUpdate() {
+      return request.resource.data.id == resource.data.id && request.resource.data.farmId == resource.data.farmId;
+    }
+
+    /**
+     * Validates that a new Task document has 'id' and 'cropId' fields that
+     * match the corresponding IDs in the path.
+     */
+    function isCreatingConsistentTask(cropId, taskId) {
+      return request.resource.data.id == taskId && request.resource.data.cropId == cropId;
+    }
+
+    /**
+     * Validates that the 'id' and 'cropId' fields of a Task are not being
+     * changed during an update.
+     */
+    function taskIsConsistentOnUpdate() {
+      return request.resource.data.id == resource.data.id && request.resource.data.cropId == resource.data.cropId;
+    }
+
+    /**
+     * Validates that new WeatherData has 'id' and 'farmId' fields that
+     * match the corresponding IDs in the path.
+     */
+    function isCreatingConsistentWeatherData(farmId, weatherDataId) {
+      return request.resource.data.id == weatherDataId && request.resource.data.farmId == farmId;
+    }
+
+    /**
+     * Validates that 'id' and 'farmId' of WeatherData are not changed on update.
+     */
+    function weatherDataIsConsistentOnUpdate() {
+      return request.resource.data.id == resource.data.id && request.resource.data.farmId == resource.data.farmId;
+    }
+
+    /**
+     * Validates that new PestDiseaseDetection has 'id' and 'cropId' fields
+     * that match the corresponding IDs in the path.
+     */
+    function isCreatingConsistentPestDetection(cropId, pestDiseaseDetectionId) {
+      return request.resource.data.id == pestDiseaseDetectionId && request.resource.data.cropId == cropId;
+    }
+
+    /**
+     * Validates that 'id' and 'cropId' of PestDiseaseDetection are not changed
+     * on update.
+     */
+    function pestDetectionIsConsistentOnUpdate() {
+      return request.resource.data.id == resource.data.id && request.resource.data.cropId == resource.data.cropId;
+    }
+
+    /**
+     * Validates that new YieldPrediction has 'id' and 'cropId' fields
+     * that match the corresponding IDs in the path.
+     */
+    function isCreatingConsistentYieldPrediction(cropId, yieldPredictionId) {
+      return request.resource.data.id == yieldPredictionId && request.resource.data.cropId == cropId;
+    }
+
+    /**
+     * Validates that 'id' and 'cropId' of YieldPrediction are not changed
+     * on update.
+     */
+    function yieldPredictionIsConsistentOnUpdate() {
+      return request.resource.data.id == resource.data.id && request.resource.data.cropId == resource.data.cropId;
+    }
+
+    /**
+     * Validates that new CropRecommendation has 'id' and 'farmId' fields
+     * that match the corresponding IDs in the path.
+     */
+    function isCreatingConsistentCropRecommendation(farmId, cropRecommendationId) {
+      return request.resource.data.id == cropRecommendationId && request.resource.data.farmId == farmId;
+    }
+
+    /**
+     * Validates that 'id' and 'farmId' of CropRecommendation are not changed
+     * on update.
+     */
+    function cropRecommendationIsConsistentOnUpdate() {
+      return request.resource.data.id == resource.data.id && request.resource.data.farmId == resource.data.farmId;
+    }
+
+    // ----------------------------------------------------------------------
+    // /users/{userId}
+    // ----------------------------------------------------------------------
+
+    /**
+     * @description Controls access to a user's own profile document.
+     * @path /users/{userId}
+     * @allow (create) An authenticated user creating their own profile (e.g., auth.uid == 'user_abc', path is '/users/user_abc').
+     * @deny (get) An authenticated user trying to read another user's profile (e.g., auth.uid == 'user_xyz', path is '/users/user_abc').
+     * @principle Restricts access to a user's own data tree and allows self-creation of a root user document.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isCreatingConsistentUserProfile(userId);
+      allow update: if isExistingOwner(userId) && userProfileIsConsistentOnUpdate();
+      allow delete: if isExistingOwner(userId);
+
+      // ----------------------------------------------------------------------
+      // /users/{userId}/farms/{farmId}
+      // ----------------------------------------------------------------------
+
+      /**
+       * @description Controls access to a user's farm documents.
+       * @path /users/{userId}/farms/{farmId}
+       * @allow (get, list, create, update, delete) The owner of the user profile accessing their own farms.
+       * @deny (get) A different user trying to access another user's farm.
+       * @principle Enforces path-based ownership for all nested user data.
+       */
+      match /farms/{farmId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isCreatingConsistentFarm(farmId);
+        allow update: if isExistingOwner(userId) && farmIsConsistentOnUpdate();
+        allow delete: if isExistingOwner(userId);
+
+        // ----------------------------------------------------------------------
+        // /users/{userId}/farms/{farmId}/crops/{cropId}
+        // ----------------------------------------------------------------------
+
+        /**
+         * @description Controls access to crop documents within a user's farm.
+         * @path /users/{userId}/farms/{farmId}/crops/{cropId}
+         * @allow (create) The owner creating a new crop for their farm, with consistent `farmId` and `id` fields.
+         * @deny (update) The owner trying to change the `farmId` of an existing crop.
+         * @principle Validates relational integrity between documents and enforces path-based ownership.
+         */
+        match /crops/{cropId} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isCreatingConsistentCrop(farmId, cropId);
+          allow update: if isExistingOwner(userId) && cropIsConsistentOnUpdate();
+          allow delete: if isExistingOwner(userId);
+
+          // ----------------------------------------------------------------------
+          // /users/{userId}/farms/{farmId}/crops/{cropId}/tasks/{taskId}
+          // ----------------------------------------------------------------------
+
+          /**
+           * @description Controls access to task documents for a specific crop.
+           * @path /users/{userId}/farms/{farmId}/crops/{cropId}/tasks/{taskId}
+           * @allow (get, list, create, update, delete) The owner managing tasks for their own crop.
+           * @deny (get) A different user trying to read task data.
+           * @principle Enforces path-based ownership for all nested user data.
+           */
+          match /tasks/{taskId} {
+            allow get: if isOwner(userId);
+            allow list: if isOwner(userId);
+            allow create: if isOwner(userId) && isCreatingConsistentTask(cropId, taskId);
+            allow update: if isExistingOwner(userId) && taskIsConsistentOnUpdate();
+            allow delete: if isExistingOwner(userId);
+          }
+
+          // ----------------------------------------------------------------------
+          // /users/{userId}/farms/{farmId}/crops/{cropId}/pestDiseaseDetections/{pestDiseaseDetectionId}
+          // ----------------------------------------------------------------------
+
+          /**
+           * @description Controls access to pest/disease detection records for a crop.
+           * @path /users/{userId}/farms/{farmId}/crops/{cropId}/pestDiseaseDetections/{pestDiseaseDetectionId}
+           * @allow (get, list, create, update, delete) The owner managing detection records for their own crop.
+           * @deny (create) The owner creating a record where the internal `cropId` does not match the path.
+           * @principle Validates relational integrity and enforces path-based ownership.
+           */
+          match /pestDiseaseDetections/{pestDiseaseDetectionId} {
+            allow get: if isOwner(userId);
+            allow list: if isOwner(userId);
+            allow create: if isOwner(userId) && isCreatingConsistentPestDetection(cropId, pestDiseaseDetectionId);
+            allow update: if isExistingOwner(userId) && pestDetectionIsConsistentOnUpdate();
+            allow delete: if isExistingOwner(userId);
+          }
+
+          // ----------------------------------------------------------------------
+          // /users/{userId}/farms/{farmId}/crops/{cropId}/yieldPredictions/{yieldPredictionId}
+          // ----------------------------------------------------------------------
+
+          /**
+           * @description Controls access to yield prediction records for a crop.
+           * @path /users/{userId}/farms/{farmId}/crops/{cropId}/yieldPredictions/{yieldPredictionId}
+           * @allow (get, list, create, update, delete) The owner managing yield predictions for their own crop.
+           * @deny (update) The owner trying to change the `cropId` on an existing prediction.
+           * @principle Enforces immutability of relational keys and path-based ownership.
+           */
+          match /yieldPredictions/{yieldPredictionId} {
+            allow get: if isOwner(userId);
+            allow list: if isOwner(userId);
+            allow create: if isOwner(userId) && isCreatingConsistentYieldPrediction(cropId, yieldPredictionId);
+            allow update: if isExistingOwner(userId) && yieldPredictionIsConsistentOnUpdate();
+            allow delete: if isExistingOwner(userId);
+          }
+        }
+
+        // ----------------------------------------------------------------------
+        // /users/{userId}/farms/{farmId}/weatherData/{weatherDataId}
+        // ----------------------------------------------------------------------
+
+        /**
+         * @description Controls access to weather data records for a specific farm.
+         * @path /users/{userId}/farms/{farmId}/weatherData/{weatherDataId}
+         * @allow (get, list, create, update, delete) The owner managing weather data for their own farm.
+         * @deny (get) A different user trying to read weather data.
+         * @principle Enforces path-based ownership for all nested user data.
+         */
+        match /weatherData/{weatherDataId} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isCreatingConsistentWeatherData(farmId, weatherDataId);
+          allow update: if isExistingOwner(userId) && weatherDataIsConsistentOnUpdate();
+          allow delete: if isExistingOwner(userId);
+        }
+
+        // ----------------------------------------------------------------------
+        // /users/{userId}/farms/{farmId}/cropRecommendations/{cropRecommendationId}
+        // ----------------------------------------------------------------------
+
+        /**
+         * @description Controls access to crop recommendation records for a farm.
+         * @path /users/{userId}/farms/{farmId}/cropRecommendations/{cropRecommendationId}
+         * @allow (get, list, create, update, delete) The owner managing recommendations for their own farm.
+         * @deny (create) The owner creating a recommendation where the internal `farmId` does not match the path.
+         * @principle Validates relational integrity and enforces path-based ownership.
+         */
+        match /cropRecommendations/{cropRecommendationId} {
+          allow get: if isOwner(userId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isCreatingConsistentCropRecommendation(farmId, cropRecommendationId);
+          allow update: if isExistingOwner(userId) && cropRecommendationIsConsistentOnUpdate();
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+    }
+  }
+}
