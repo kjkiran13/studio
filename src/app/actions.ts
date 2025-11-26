@@ -1,12 +1,10 @@
 'use server';
 
 import { z } from 'zod';
-import {
-  recommendCrops,
-  detectPestAndDisease,
-  predictCropYield,
-  getCropManagementAdvice,
-} from '@/ai/flows';
+import { recommendCrops } from '@/ai/flows/crop-recommendation';
+import { detectPestAndDisease } from '@/ai/flows/pest-and-disease-detection';
+import { predictCropYield } from '@/ai/flows/yield-prediction';
+import { getCropManagementAdvice } from '@/ai/flows/ai-assistant-tool';
 
 type FormState = {
   status: 'idle' | 'success' | 'error';
